@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.animation as animation
 
 from scipy.optimize import minimize
 from tqdm.auto import tqdm
@@ -141,26 +142,24 @@ class System:
             position = self.star_initial_position + relative_initial_position
             return position, np.zeros(2), np.zeros(2)
 
-        star_pos, star_vel, star_acc = self.star(t)
-
         angle = phase + w * t
 
         relative_position = r * np.array([
             np.cos(angle),
             np.sin(angle)
         ])
-
+        
         relative_velocity = r * w * np.array([
             -np.sin(angle),
              np.cos(angle)
         ])
-
+        
         relative_acceleration = -w**2 * relative_position
-
+        
         return (
-            star_pos + relative_position,
-            star_vel + relative_velocity,
-            star_acc + relative_acceleration
+            self.star_initial_position + relative_position,
+            relative_velocity,
+            relative_acceleration
         )
 
     def planet(self, t, which):
@@ -774,6 +773,7 @@ def plot_solution(sys, X, theta, throttle, T):
     # FIGURE 1: ORBITAL VIEW
     # --------------------------------------------------------
 
+    '''
     fig, ax = plt.subplots(figsize=(10, 10))
 
     ax.plot(S[:, 0], S[:, 1], "--", color="orange",
@@ -822,6 +822,281 @@ def plot_solution(sys, X, theta, throttle, T):
     ax.set_xlim(-1.5, 1.5)
     ax.set_ylim(-1.5, 1.5)
     ax.grid()
+    '''
+    
+    
+    fig, ax = plt.subplots(figsize=(10, 10))
+
+    # Plot the complete orbital paths.
+    ax.plot(S[:, 0], S[:, 1], "--", color="orange",
+            alpha=0.7, label="Star trajectory")
+
+    ax.plot(A[:, 0], A[:, 1], "--",
+            label="Planet A path", alpha=0.5)
+
+    ax.plot(B[:, 0], B[:, 1], "--",
+            label="Planet B path", alpha=0.5)
+
+    # Initial and final positions.
+    ax.scatter(*A_pos[0], color="blue", s=100,
+               label="Planet A departure", zorder=5)
+
+    ax.scatter(*B_pos[0], color="green", s=100,
+               label="Planet B initial", zorder=5)
+
+    ax.scatter(*B_pos[-1], color="green",
+               marker="*", s=250,
+               label="Planet B arrival", zorder=5)
+
+    ax.scatter(*X[0, :2], color="red", s=80,
+               zorder=6, label="Spacecraft departure")
+
+    ax.scatter(*X[-1, :2], color="red",
+               marker="*", s=200,
+               zorder=6, label="Spacecraft arrival")
+
+    # --------------------------------------------------------
+    # ANIMATED OBJECTS
+    # --------------------------------------------------------
+
+    # Star.
+    star_point, = ax.plot(
+        [], [], "o",
+        color="orange",
+        markersize=12,
+        zorder=10,
+        label="Star"
+    )
+
+    # Planet A.
+    planet_A_point, = ax.plot(
+        [], [], "o",
+        color="blue",
+        markersize=8,
+        zorder=10,
+        label="Planet A"
+    )
+
+    # Planet B.
+    planet_B_point, = ax.plot(
+        [], [], "o",
+        color="green",
+        markersize=8,
+        zorder=10,
+        label="Planet B"
+    )
+
+    # Spacecraft.
+    spacecraft_point, = ax.plot(
+        [], [], "o",
+        color="red",
+        markersize=6,
+        zorder=12,
+        label="Spacecraft"
+    )
+
+    # Progressively drawn spacecraft trajectory.
+    trajectory_line, = ax.plot(
+        [], [],
+        color="red",
+        linewidth=2.5,
+        zorder=8
+    )
+
+    # Current thrust vector.
+    thrust_arrow = ax.quiver(
+        [X[0, 0]], [X[0, 1]],
+        [0], [0],
+        color="black",
+        angles="xy",
+        scale_units="xy",
+        scale=1,
+        width=0.004,
+        zorder=11
+    )
+
+    # --------------------------------------------------------
+    # AXIS CONFIGURATION
+    # --------------------------------------------------------
+
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (AU)")
+    ax.set_ylabel("y (AU)")
+    ax.set_title(f"Orbital Transfer: T = {T:.6f} years")
+
+    ax.set_xlim(-1.5, 1.5)
+    ax.set_ylim(-1.5, 1.5)
+
+    ax.legend(loc="upper right")
+    ax.grid()
+
+    plt.tight_layout()
+
+    # --------------------------------------------------------
+    # ANIMATION FUNCTIONS
+    # --------------------------------------------------------
+
+    orbit_animation = None
+
+    if MAKE_ORBIT_ANIMATION:
+
+        # Generate animation frame indices.
+        frame_indices = np.arange(
+            0, N + 1, ANIMATION_STEP_SIZE
+        )
+
+        # Ensure the final spacecraft position is included.
+        if frame_indices[-1] != N:
+            frame_indices = np.append(frame_indices, N)
+
+        num_frames = len(frame_indices)
+
+        frame_interval = 1000 / ANIMATION_FPS
+
+        def init_animation():
+
+            star_point.set_data([], [])
+            planet_A_point.set_data([], [])
+            planet_B_point.set_data([], [])
+            spacecraft_point.set_data([], [])
+
+            trajectory_line.set_data([], [])
+
+            thrust_arrow.set_offsets([[X[0, 0], X[0, 1]]])
+            thrust_arrow.set_UVC([0], [0])
+
+            return (
+                star_point,
+                planet_A_point,
+                planet_B_point,
+                spacecraft_point,
+                trajectory_line,
+                thrust_arrow
+            )
+
+        def update_animation(frame):
+
+            i = frame_indices[frame]
+
+            # --------------------------------------------
+            # Update star position.
+            # --------------------------------------------
+
+            star_point.set_data(
+                [star_pos[i, 0]],
+                [star_pos[i, 1]]
+            )
+
+            # --------------------------------------------
+            # Update planet positions.
+            # --------------------------------------------
+
+            planet_A_point.set_data(
+                [A_pos[i, 0]],
+                [A_pos[i, 1]]
+            )
+
+            planet_B_point.set_data(
+                [B_pos[i, 0]],
+                [B_pos[i, 1]]
+            )
+
+            # --------------------------------------------
+            # Update spacecraft position.
+            # --------------------------------------------
+
+            spacecraft_point.set_data(
+                [X[i, 0]],
+                [X[i, 1]]
+            )
+
+            # Progressively draw spacecraft trajectory.
+            trajectory_line.set_data(
+                X[:i + 1, 0],
+                X[:i + 1, 1]
+            )
+
+            # --------------------------------------------
+            # Update thrust vector.
+            # --------------------------------------------
+
+            # The final state has no corresponding control interval.
+            control_index = min(i, N - 1)
+
+            dx = (
+                0.08 * throttle[control_index]
+                * np.cos(theta[control_index])
+            )
+
+            dy = (
+                0.08 * throttle[control_index]
+                * np.sin(theta[control_index])
+            )
+
+            thrust_arrow.set_offsets(
+                [[X[i, 0], X[i, 1]]]
+            )
+
+            thrust_arrow.set_UVC([dx], [dy])
+
+            return (
+                star_point,
+                planet_A_point,
+                planet_B_point,
+                spacecraft_point,
+                trajectory_line,
+                thrust_arrow
+            )
+
+        # --------------------------------------------
+        # Create animation.
+        # --------------------------------------------
+
+        orbit_animation = animation.FuncAnimation(
+            fig,
+            update_animation,
+            init_func=init_animation,
+            frames=num_frames,
+            interval=frame_interval,
+            blit=True,
+            repeat=REPEAT_ANIMATION,
+            repeat_delay=ANIMATION_LOOP_DELAY
+        )
+
+        # --------------------------------------------
+        # Export animation.
+        # --------------------------------------------
+
+        if SAVE_ORBIT_ANIMATION:
+
+            import os
+
+            os.makedirs(
+                os.path.dirname(ANIMATION_SAVE_PATH) or ".",
+                exist_ok=True
+            )
+
+            print("\nSaving orbital animation...")
+
+            orbit_animation.save(
+                ANIMATION_SAVE_PATH,
+                writer="pillow",
+                fps=ANIMATION_FPS
+            )
+
+            print("Animation saved to:", ANIMATION_SAVE_PATH)
+
+    else:
+
+        # If animation is disabled, display the full trajectory.
+        trajectory_line.set_data(X[:, 0], X[:, 1])
+        trajectory_line.set_label("Spacecraft trajectory")
+
+        ax.legend()
+
+    
+    
+    
     plt.tight_layout()
 
     # --------------------------------------------------------
@@ -982,7 +1257,7 @@ if __name__ == "__main__":
 
         # The star moves on a small prescribed circular path.
         star_orbit_radius=0.05,
-        star_orbit_period=1.0,
+        star_orbit_period=0.1,
         star_phase=0.0,
         star_orbit_direction=-1  # -1 = counterclockwise, +1 = clockwise
     )
@@ -1009,5 +1284,21 @@ if __name__ == "__main__":
     metrics = calculate_mission_metrics(
         system, X, theta, throttle, T
     )    
+
+    # ============================================================
+    # ORBITAL ANIMATION CONFIGURATION
+    # ============================================================
+    
+    MAKE_ORBIT_ANIMATION = True
+    SAVE_ORBIT_ANIMATION = True
+    
+    ANIMATION_DURATION = 20       # Total playback duration (seconds)
+    ANIMATION_FPS = 30
+    ANIMATION_STEP_SIZE = 1       # Number of simulation points skipped per frame
+    
+    REPEAT_ANIMATION = True
+    ANIMATION_LOOP_DELAY = 100    # Delay before restarting (ms)
+    
+    ANIMATION_SAVE_PATH = "animations/OrbitalTrajectory.gif"
 
     plot_solution(system, X, theta, throttle, T)
