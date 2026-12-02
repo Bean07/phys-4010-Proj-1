@@ -924,8 +924,8 @@ def plot_solution(sys, X, theta, throttle, T):
     ax.set_ylabel("y (AU)")
     ax.set_title(f"Orbital Transfer: T = {T:.6f} years")
 
-    ax.set_xlim(-1.5, 1.5)
-    ax.set_ylim(-1.5, 1.5)
+    ax.set_xlim(-3.5, 3.5)
+    ax.set_ylim(-3.5, 3.5)
 
     ax.legend(loc="upper right")
     ax.grid()
@@ -1244,20 +1244,20 @@ if __name__ == "__main__":
         star_mass=1.0,
 
         rA=1.0,
-        rB=1.0,
+        rB=3.0,
 
         phaseA=0.0,
-        phaseB=3.14,
+        phaseB=0.0,
 
         thrust=0.0098,
 
         # False keeps each planet fixed at its initial position.
-        move_planet_A=True,
-        move_planet_B=True,
+        move_planet_A=False,
+        move_planet_B=False,
 
         # The star moves on a small prescribed circular path.
-        star_orbit_radius=0.05,
-        star_orbit_period=0.1,
+        star_orbit_radius=0,
+        star_orbit_period=1,
         star_phase=0.0,
         star_orbit_direction=-1  # -1 = counterclockwise, +1 = clockwise
     )

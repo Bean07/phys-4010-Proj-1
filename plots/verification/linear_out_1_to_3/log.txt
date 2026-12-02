@@ -1,0 +1,69 @@
+--- System Parameters ---
+Star mass:              1.000000 solar masses
+Planet A radius:        1.000000 AU
+Planet B radius:        3.000000 AU
+Planet A moving:        False
+Planet B moving:        False
+Planet A period:        1.000000 years
+Planet B period:        5.196152 years
+Star orbit radius:      0.000000 AU
+Star orbit period:      1.000000 years
+Star angular velocity:  -6.283185 rad/year
+Maximum thrust:         65.239 AU/year^2
+-------------------------
+
+
+Starting optimization...
+Number of intervals: 50
+Initial scaled time guess: 2.828427
+Initial physical time guess: 0.35017948 years
+Optimizing orbit:   2%|▏         | 37/2000 [00:01<01:24, 23.17iteration/s, Time (yr)=0.41575800, Throttle avg=0.994, Error=3.0e-15]
+Optimization terminated successfully    (Exit mode 0)
+            Current function value: 3.3581099342364196
+            Iterations: 37
+            Function evaluations: 37
+            Gradient evaluations: 37
+
+Optimization finished!
+Success: True
+Message: Optimization terminated successfully
+Iterations: 37
+Function evaluations: 37
+Final constraint error (scaled units): 2.9976021664879227e-15
+
+Optimization success: True
+Message: Optimization terminated successfully
+Travel time: 0.4157579961203278 years
+Travel time: 151.85560808294974 days
+Final velocity error: 4.990446905997381e-21 AU/year
+
+========== MISSION METRICS ==========
+
+--- Propulsion ---
+Accumulated delta-v: 127796.2864 m/s
+Net thrust delta-v:  35219.2765 m/s
+Thrusting time:      151.8556 days
+Average throttle:    0.9939
+
+--- Energy Accounting ---
+Initial specific energy: -8.871614e+08 J/kg
+Final specific energy:   -2.957205e+08 J/kg
+Total energy change:     5.914409e+08 J/kg
+Energy from thrust:      5.917072e+08 J/kg
+Energy from star motion: 0.000000e+00 J/kg
+Energy accounting error: -2.662819e+05 J/kg
+=====================================
+
+Saving orbital animation...
+Animation saved to: animations/OrbitalTrajectory.gif
+
+========== RESULTS ==========
+Travel time: 0.41575800 years
+Travel time: 151.856 days
+Final position error: 2.48283093e-22 AU
+Final velocity error: 4.99044691e-21 AU/year
+Maximum thrust: 6.52391956e+01 AU/year²
+Average throttle: 0.993911
+Minimum throttle: 0.695560
+Maximum throttle: 1.000000
+=============================
