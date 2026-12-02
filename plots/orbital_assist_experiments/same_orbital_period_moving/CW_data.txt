@@ -1,0 +1,66 @@
+--- System Parameters ---
+Star mass:              1.000000 solar masses
+Planet A radius:        1.000000 AU
+Planet B radius:        1.000000 AU
+Planet A moving:        True
+Planet B moving:        True
+Planet A period:        1.000000 years
+Planet B period:        1.000000 years
+Star orbit radius:      0.050000 AU
+Star orbit period:      1.000000 years
+Star angular velocity:  6.283185 rad/year
+Maximum thrust:         65.239 AU/year^2
+-------------------------
+
+
+Starting optimization...
+Number of intervals: 50
+Initial scaled time guess: 2.261450
+Initial physical time guess: 0.27998365 years
+Optimizing orbit:   6%|▋         | 128/2000 [00:06<01:29, 20.96iteration/s, Time (yr)=0.30240744, Throttle avg=1.000, Error=4.6e-14]
+Optimization terminated successfully    (Exit mode 0)
+            Current function value: 2.4425686308309915
+            Iterations: 128
+            Function evaluations: 130
+            Gradient evaluations: 128
+
+Optimization finished!
+Success: True
+Message: Optimization terminated successfully
+Iterations: 128
+Function evaluations: 130
+Final constraint error (scaled units): 4.618527782440651e-14
+
+Optimization success: True
+Message: Optimization terminated successfully
+Travel time: 0.3024074432427949 years
+Travel time: 110.45431864443084 days
+Final velocity error: 2.886579864025407e-15 AU/year
+
+========== MISSION METRICS ==========
+
+--- Propulsion ---
+Accumulated delta-v: 93523.8807 m/s
+Net thrust delta-v:  29728.0798 m/s
+Thrusting time:      110.4543 days
+Average throttle:    1.0000
+
+--- Energy Accounting ---
+Initial specific energy: -3.981137e+08 J/kg
+Final specific energy:   -4.868297e+08 J/kg
+Total energy change:     -8.871608e+07 J/kg
+Energy from thrust:      6.610603e+07 J/kg
+Energy from star motion: -1.651427e+08 J/kg
+Energy accounting error: 1.032060e+07 J/kg
+=====================================
+
+========== RESULTS ==========
+Travel time: 0.30240744 years
+Travel time: 110.454 days
+Final position error: 2.98936698e-16 AU
+Final velocity error: 2.88657986e-15 AU/year
+Maximum thrust: 6.52391956e+01 AU/year²
+Average throttle: 1.000000
+Minimum throttle: 1.000000
+Maximum throttle: 1.000000
+=============================

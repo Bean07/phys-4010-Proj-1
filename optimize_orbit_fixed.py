@@ -33,10 +33,10 @@ class System:
     def __init__(
         self,
         star_mass=1.0,          # Solar masses
-        rA=1.0,                 # AU, planet A orbital radius relative to star
-        rB=3.0,                 # AU, planet B orbital radius relative to star
+        rA=3.0,                 # AU, planet A orbital radius relative to star
+        rB=6.0,                 # AU, planet B orbital radius relative to star
         phaseA=0.0,             # radians
-        phaseB=4.5,             # radians
+        phaseB=3.14,            # radians
         thrust=0.0098,          # m/s^2
 
         # Set False to keep the planet fixed in inertial coordinates
@@ -579,6 +579,152 @@ def optimize_orbit(
     return result, X_phys, theta, throttle, T * tau
 
 
+
+
+
+
+
+
+
+
+
+def calculate_mission_metrics(sys, X, theta, throttle, T):
+    """
+    Calculate propulsion usage and mechanical energy exchange.
+
+    Specific energies are reported in J/kg.
+    Velocities are converted to m/s.
+    """
+
+    N = len(throttle)
+    dt = T / N
+
+    # Midpoint spacecraft states for each control interval.
+    position = 0.5 * (X[:-1, :2] + X[1:, :2])
+    velocity = 0.5 * (X[:-1, 2:] + X[1:, 2:])
+
+    times = (np.arange(N) + 0.5) * dt
+
+    # Thrust acceleration in AU/year^2.
+    thrust_acc = sys.a * throttle[:, None] * np.column_stack([
+        np.cos(theta),
+        np.sin(theta)
+    ])
+
+    # Star state at each interval midpoint.
+    star_states = [sys.star(t) for t in times]
+    star_position = np.array([s[0] for s in star_states])
+    star_velocity = np.array([s[1] for s in star_states])
+
+    relative_position = position - star_position
+
+    radius = np.linalg.norm(relative_position, axis=1)
+
+    # --------------------------------------------------
+    # 1. PROPULSION
+    # --------------------------------------------------
+
+    # Total accumulated delta-v.
+    delta_v_used = np.sum(
+        np.linalg.norm(thrust_acc, axis=1) * dt
+    )
+
+    # Net vector delta-v from thrust.
+    net_delta_v = np.sum(thrust_acc, axis=0) * dt
+
+    # Total time at nonzero throttle.
+    thrust_time = np.sum(throttle > 1e-6) * dt
+
+    # --------------------------------------------------
+    # 2. ENERGY FROM THRUST
+    # --------------------------------------------------
+
+    thrust_power_specific = np.sum(
+        velocity * thrust_acc, axis=1
+    )
+
+    thrust_work = np.sum(thrust_power_specific) * dt
+
+    # --------------------------------------------------
+    # 3. ENERGY FROM STAR MOTION
+    # --------------------------------------------------
+
+    star_energy_rate = (
+        -sys.mu
+        * np.sum(relative_position * star_velocity, axis=1)
+        / radius**3
+    )
+
+    star_work = np.sum(star_energy_rate) * dt
+
+    # --------------------------------------------------
+    # 4. INITIAL AND FINAL MECHANICAL ENERGY
+    # --------------------------------------------------
+
+    def specific_energy(state, t):
+        pos = state[:2]
+        vel = state[2:]
+
+        star_pos = sys.star(t)[0]
+        r = np.linalg.norm(pos - star_pos)
+
+        return 0.5 * np.dot(vel, vel) - sys.mu / r
+
+    energy_initial = specific_energy(X[0], 0.0)
+    energy_final = specific_energy(X[-1], T)
+
+    energy_change = energy_final - energy_initial
+
+    # --------------------------------------------------
+    # 5. UNIT CONVERSIONS
+    # --------------------------------------------------
+
+    velocity_conversion = AU / YEAR
+    energy_conversion = velocity_conversion**2
+
+    print("\n========== MISSION METRICS ==========")
+
+    print("\n--- Propulsion ---")
+    print(f"Accumulated delta-v: {delta_v_used * velocity_conversion:.4f} m/s")
+    print(f"Net thrust delta-v:  {np.linalg.norm(net_delta_v) * velocity_conversion:.4f} m/s")
+    print(f"Thrusting time:      {thrust_time * 365.25:.4f} days")
+    print(f"Average throttle:    {np.mean(throttle):.4f}")
+
+    print("\n--- Energy Accounting ---")
+    print(f"Initial specific energy: {energy_initial * energy_conversion:.6e} J/kg")
+    print(f"Final specific energy:   {energy_final * energy_conversion:.6e} J/kg")
+    print(f"Total energy change:     {energy_change * energy_conversion:.6e} J/kg")
+
+    print(f"Energy from thrust:      {thrust_work * energy_conversion:.6e} J/kg")
+    print(f"Energy from star motion: {star_work * energy_conversion:.6e} J/kg")
+
+    print(f"Energy accounting error: {(energy_change - thrust_work - star_work) * energy_conversion:.6e} J/kg")
+
+    print("=====================================")
+
+    return {
+        "delta_v_used": delta_v_used * velocity_conversion,
+        "net_delta_v": net_delta_v * velocity_conversion,
+        "thrust_time": thrust_time * YEAR,
+        "thrust_work": thrust_work * energy_conversion,
+        "star_work": star_work * energy_conversion,
+        "initial_energy": energy_initial * energy_conversion,
+        "final_energy": energy_final * energy_conversion,
+        "energy_change": energy_change * energy_conversion,
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
 # ============================================================
 # 6. VISUALIZATION
 # ============================================================
@@ -673,6 +819,8 @@ def plot_solution(sys, X, theta, throttle, T):
     ax.set_ylabel("y (AU)")
     ax.set_title(f"Orbital Transfer: T = {T:.6f} years")
     ax.legend()
+    ax.set_xlim(-1.5, 1.5)
+    ax.set_ylim(-1.5, 1.5)
     ax.grid()
     plt.tight_layout()
 
@@ -821,21 +969,22 @@ if __name__ == "__main__":
         star_mass=1.0,
 
         rA=1.0,
-        rB=3.0,
+        rB=1.0,
 
         phaseA=0.0,
-        phaseB=4.5,
+        phaseB=3.14,
 
         thrust=0.0098,
 
         # False keeps each planet fixed at its initial position.
-        move_planet_A=False,
-        move_planet_B=False,
+        move_planet_A=True,
+        move_planet_B=True,
 
         # The star moves on a small prescribed circular path.
         star_orbit_radius=0.05,
         star_orbit_period=1.0,
-        star_phase=0.0
+        star_phase=0.0,
+        star_orbit_direction=-1  # -1 = counterclockwise, +1 = clockwise
     )
 
     system.print_parameters()
@@ -856,5 +1005,9 @@ if __name__ == "__main__":
     velocity_error = np.linalg.norm(X[-1, 2:] - target_velocity)
 
     print("Final velocity error:", velocity_error, "AU/year")
+
+    metrics = calculate_mission_metrics(
+        system, X, theta, throttle, T
+    )    
 
     plot_solution(system, X, theta, throttle, T)
